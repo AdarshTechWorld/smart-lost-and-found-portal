@@ -72,6 +72,14 @@ class ItemReport(models.Model):
         default='PENDING'
     )
 
+    admin_note = models.TextField(blank=True, default='')
+
+    handover_to = models.CharField(max_length=200, blank=True, default='')
+
+    handover_date = models.DateField(blank=True, null=True)
+
+    handover_notes = models.TextField(blank=True, default='')
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     updated_at = models.DateTimeField(auto_now=True)
@@ -79,54 +87,3 @@ class ItemReport(models.Model):
     def __str__(self):
         return f"{self.item_name} - {self.report_type}"
 
-class Claim(models.Model):
-
-    STATUS_CHOICES = [
-        ('PENDING', 'Pending'),
-        ('APPROVED', 'Approved'),
-        ('REJECTED', 'Rejected'),
-    ]
-
-    item_report = models.ForeignKey(
-        ItemReport,
-        on_delete=models.CASCADE,
-        related_name='claims'
-    )
-
-    claimant = models.ForeignKey(
-        'auth.User',
-        on_delete=models.CASCADE,
-        related_name='claims'
-    )
-
-    claim_description = models.TextField()
-
-    status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default='PENDING'
-    )
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"Claim - {self.item_report.item_name}"
-
-class Notification(models.Model):
-
-    user = models.ForeignKey(
-        'auth.User',
-        on_delete=models.CASCADE,
-        related_name='notifications'
-    )
-
-    message = models.TextField()
-
-    is_read = models.BooleanField(default=False)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return self.message[:50]

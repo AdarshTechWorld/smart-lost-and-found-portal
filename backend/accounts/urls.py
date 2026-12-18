@@ -2,14 +2,20 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
-    StudentRegisterAPIView,
+    ForgotPasswordAPIView,
     LoginAPIView,
-    UserProfileAPIView
+    StudentRegisterAPIView,
+    UserProfileAPIView,
 )
 
 urlpatterns = [
-    path('register/', StudentRegisterAPIView.as_view()),
-    path('login/', LoginAPIView.as_view()),
-    path('profile/', UserProfileAPIView.as_view()),
-    path('token/refresh/', TokenRefreshView.as_view()),
+    path('register/', StudentRegisterAPIView.as_view(), name='auth-register'),
+    path('login/', LoginAPIView.as_view(), name='auth-login'),
+    path('profile/', UserProfileAPIView.as_view(), name='auth-profile'),
+    path(
+        'forgot-password/',
+        ForgotPasswordAPIView.as_view(),
+        name='auth-forgot-password',
+    ),
+    path('token/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
 ]

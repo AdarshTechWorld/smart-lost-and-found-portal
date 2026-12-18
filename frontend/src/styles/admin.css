@@ -1,0 +1,85 @@
+.admin-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background-color: var(--slf-burgundy-soft);
+  color: var(--slf-burgundy);
+  border: 1px solid #ecc6ce;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.admin-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-filter-tab {
+  background: #fff;
+  border: 1px solid var(--slf-border-strong);
+  color: var(--slf-text-muted);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-filter-tab:hover {
+  border-color: var(--slf-navy);
+  color: var(--slf-navy);
+}
+
+.admin-filter-tab.active {
+  background: var(--slf-navy);
+  border-color: var(--slf-navy);
+  color: #fff;
+}
+
+.admin-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--slf-border);
+  background: #edf2f7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--slf-navy);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.admin-review-box {
+  background: #f8fafc;
+  border: 1px solid var(--slf-border);
+  border-radius: var(--slf-radius);
+  padding: 1rem 1.1rem;
+}
+
+.admin-handover-badge {
+  background: var(--slf-info-bg);
+  color: var(--slf-info);
+  border: 1px solid #bae6fd;
+  border-radius: var(--slf-radius-sm);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.admin-alert-bar {
+  background: var(--slf-gold-soft);
+  border: 1px solid #ead5a7;
+  border-left: 4px solid var(--slf-gold);
+  border-radius: var(--slf-radius-sm);
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  color: #6b4e18;
+}
+
