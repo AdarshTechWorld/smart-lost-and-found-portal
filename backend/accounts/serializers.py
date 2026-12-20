@@ -166,3 +166,49 @@ class ChangePasswordSerializer(serializers.Serializer):
             )
 
         return attrs
+
+
+class VerifyResetCodeSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    code = serializers.RegexField(
+        regex=r'^\d{6}$',
+        required=True,
+        error_messages={
+            'invalid': 'Please enter the 6-digit verification code.',
+            'blank': 'Verification code is required.',
+        },
+    )
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    reset_token = serializers.CharField(required=True, write_only=True)
+    new_password = serializers.CharField(
+        required=True, write_only=True, min_length=8
+    )
+    confirm_password = serializers.CharField(required=True, write_only=True)
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+    def validate(self, attrs):
+        new_password = attrs.get('new_password')
+        confirm_password = attrs.get('confirm_password')
+
+        if new_password != confirm_password:
+            raise serializers.ValidationError(
+                {"confirm_password": ["Passwords do not match."]}
+            )
+
+        user = self.context.get('user')
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(
+                {"new_password": list(exc.messages)}
+            )
+
+        return attrs

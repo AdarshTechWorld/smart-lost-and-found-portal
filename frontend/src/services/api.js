@@ -392,15 +392,134 @@ export async function changePasswordApi({
   return { message: 'Password updated successfully.' };
 }
 
+const MOCK_RESET_CODES_KEY = 'slf_mock_reset_codes_v1';
+
+function loadMockResetCodes() {
+  try {
+    return JSON.parse(localStorage.getItem(MOCK_RESET_CODES_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveMockResetCodes(map) {
+  localStorage.setItem(MOCK_RESET_CODES_KEY, JSON.stringify(map));
+}
+
 export async function forgotPasswordApi(email) {
   if (!USE_MOCK_API) {
-    const { data } = await apiClient.post('/auth/forgot-password/', { email });
-    return data;
+    try {
+      const { data } = await apiClient.post('/auth/forgot-password/', { email });
+      return data;
+    } catch (error) {
+      throw extractDrfError(error, 'Unable to send verification code.');
+    }
   }
   await delay(250);
+  const db = loadDb();
+  const normalized = String(email || '').trim().toLowerCase();
+  const user = db.users.find((u) => u.email.toLowerCase() === normalized);
+  if (!user) {
+    throw makeError('No account found with this email address.');
+  }
+  if (user.is_active === false) {
+    throw makeError('Your account has been deactivated. Contact the administrator.');
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const codes = loadMockResetCodes();
+  codes[normalized] = {
+    code,
+    token: '',
+    verified: false,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+  };
+  saveMockResetCodes(codes);
+  console.info(`[Mock OTP] Password reset code for ${normalized}: ${code}`);
   return {
     message:
-      'If an account matches that email, password reset instructions have been prepared. (Demo mode: backend email service connects later.)',
+      'A 6-digit verification code has been sent to your registered email address and the admin email. (Demo mode: check browser console for the code.)',
+    email: user.email,
+    expires_in_minutes: 10,
+  };
+}
+
+export async function verifyResetCodeApi({ email, code }) {
+  if (!USE_MOCK_API) {
+    try {
+      const { data } = await apiClient.post('/auth/forgot-password/verify/', {
+        email,
+        code,
+      });
+      return data;
+    } catch (error) {
+      throw extractDrfError(error, 'Invalid or expired verification code.');
+    }
+  }
+  await delay(200);
+  const normalized = String(email || '').trim().toLowerCase();
+  const codes = loadMockResetCodes();
+  const entry = codes[normalized];
+  if (!entry || Date.now() > entry.expiresAt) {
+    throw makeError('Verification code has expired or is invalid. Please request a new code.');
+  }
+  if (entry.code !== String(code || '').trim()) {
+    throw makeError('Invalid verification code.');
+  }
+  const token = `mock-reset-token-${Date.now()}`;
+  entry.verified = true;
+  entry.token = token;
+  saveMockResetCodes(codes);
+  return {
+    message: 'Code verified successfully. Please enter your new password.',
+    reset_token: token,
+  };
+}
+
+export async function resetPasswordApi({
+  email,
+  reset_token,
+  new_password,
+  confirm_password,
+}) {
+  if (!USE_MOCK_API) {
+    try {
+      const { data } = await apiClient.post('/auth/forgot-password/reset/', {
+        email,
+        reset_token,
+        new_password,
+        confirm_password,
+      });
+      return data;
+    } catch (error) {
+      throw extractDrfError(error, 'Unable to reset password.');
+    }
+  }
+  await delay(220);
+  const db = loadDb();
+  const normalized = String(email || '').trim().toLowerCase();
+  const codes = loadMockResetCodes();
+  const entry = codes[normalized];
+  if (!entry || !entry.verified || entry.token !== reset_token || Date.now() > entry.expiresAt) {
+    throw makeError('Your verification session has expired. Please request a new code.');
+  }
+  if (!new_password || new_password.length < 8) {
+    throw makeError('New password must be at least 8 characters.', {
+      new_password: 'New password must be at least 8 characters.',
+    });
+  }
+  if (new_password !== confirm_password) {
+    throw makeError('Passwords do not match.', {
+      confirm_password: 'Passwords do not match.',
+    });
+  }
+  const idx = db.users.findIndex((u) => u.email.toLowerCase() === normalized);
+  if (idx === -1) throw makeError('No account found with this email address.');
+  db.users[idx] = { ...db.users[idx], password: new_password };
+  saveDb(db);
+  delete codes[normalized];
+  saveMockResetCodes(codes);
+  return {
+    message: 'Password reset successfully. You can now sign in with your new password.',
   };
 }
 

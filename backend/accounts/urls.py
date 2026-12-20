@@ -5,8 +5,10 @@ from .views import (
     ChangePasswordAPIView,
     ForgotPasswordAPIView,
     LoginAPIView,
+    ResetPasswordAPIView,
     StudentRegisterAPIView,
     UserProfileAPIView,
+    VerifyResetCodeAPIView,
 )
 
 urlpatterns = [
@@ -22,6 +24,16 @@ urlpatterns = [
         'forgot-password/',
         ForgotPasswordAPIView.as_view(),
         name='auth-forgot-password',
+    ),
+    path(
+        'forgot-password/verify/',
+        VerifyResetCodeAPIView.as_view(),
+        name='auth-forgot-password-verify',
+    ),
+    path(
+        'forgot-password/reset/',
+        ResetPasswordAPIView.as_view(),
+        name='auth-forgot-password-reset',
     ),
     path('token/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
 ]
