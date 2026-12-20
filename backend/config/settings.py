@@ -163,7 +163,7 @@ else:
                 'LOCAL_DB_USER', 'postgres'
             ),
             'PASSWORD': os.environ.get(
-                'LOCAL_DB_PASSWORD', ''
+                'LOCAL_DB_PASSWORD', 'adarsh123'
             ),
             'HOST': os.environ.get(
                 'LOCAL_DB_HOST', 'localhost'
