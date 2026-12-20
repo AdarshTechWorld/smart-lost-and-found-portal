@@ -9,7 +9,11 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import UserProfile
 from .permissions import IsAdminPermission
-from .serializers import StudentRegisterSerializer, UserProfileSerializer
+from .serializers import (
+    ChangePasswordSerializer,
+    StudentRegisterSerializer,
+    UserProfileSerializer,
+)
 
 
 class StudentRegisterAPIView(APIView):
@@ -118,6 +122,24 @@ class UserProfileAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class ChangePasswordAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={'request': request}
+        )
+        if serializer.is_valid():
+            user = request.user
+            user.set_password(serializer.validated_data['new_password'])
+            user.save(update_fields=['password'])
+            return Response(
+                {"message": "Password updated successfully."},
+                status=status.HTTP_200_OK,
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ForgotPasswordAPIView(APIView):

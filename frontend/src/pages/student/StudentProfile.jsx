@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FiCheckCircle, FiMail, FiSave, FiUser } from 'react-icons/fi';
+import ChangePasswordCard from '../../components/ChangePasswordCard';
 import { useAuth } from '../../context/AuthContext';
 import { getInitials } from '../../utils/constants';
 
@@ -167,6 +168,8 @@ export default function StudentProfile() {
             </form>
           </div>
         </div>
+
+        <ChangePasswordCard />
       </div>
     </div>
   );

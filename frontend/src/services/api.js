@@ -337,6 +337,61 @@ export async function updateProfileApi(updates) {
   };
 }
 
+export async function changePasswordApi({
+  current_password,
+  new_password,
+  confirm_password,
+}) {
+  if (!USE_MOCK_API) {
+    try {
+      const { data } = await apiClient.post('/auth/change-password/', {
+        current_password,
+        new_password,
+        confirm_password,
+      });
+      return data;
+    } catch (error) {
+      throw extractDrfError(error, 'Unable to update password.');
+    }
+  }
+
+  await delay(220);
+  const db = loadDb();
+  const current = getCurrentMockUser(db);
+  if (!current) throw makeError('Not authenticated.');
+  const idx = db.users.findIndex((u) => u.id === current.id);
+  if (idx === -1) throw makeError('User not found.');
+
+  if (db.users[idx].password !== current_password) {
+    throw makeError('Current password is incorrect.', {
+      current_password: 'Current password is incorrect.',
+    });
+  }
+  if (!new_password || new_password.length < 8) {
+    throw makeError('New password must be at least 8 characters.', {
+      new_password: 'New password must be at least 8 characters.',
+    });
+  }
+  if (new_password !== confirm_password) {
+    throw makeError('New passwords do not match.', {
+      confirm_password: 'New passwords do not match.',
+    });
+  }
+  if (new_password === current_password) {
+    throw makeError(
+      'New password must be different from your current password.',
+      {
+        new_password:
+          'New password must be different from your current password.',
+      }
+    );
+  }
+
+  db.users[idx] = { ...db.users[idx], password: new_password };
+  saveDb(db);
+  return { message: 'Password updated successfully.' };
+}
+
 export async function forgotPasswordApi(email) {
   if (!USE_MOCK_API) {
     const { data } = await apiClient.post('/auth/forgot-password/', { email });
