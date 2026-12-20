@@ -159,29 +159,6 @@ export default function Login() {
           Create a student account
         </Link>
       </p>
-
-      <div className="auth-demo-box">
-        <div className="auth-demo-label">Seeded Demo Accounts (Quick Fill)</div>
-        <div className="d-flex gap-2">
-          <button
-            type="button"
-            className="btn btn-slf-outline btn-sm flex-fill"
-            onClick={() => fillDemo(DEMO_CREDENTIALS.student)}
-          >
-            Student (<code>adarsh</code>)
-          </button>
-          <button
-            type="button"
-            className="btn btn-slf-outline btn-sm flex-fill"
-            onClick={() => fillDemo(DEMO_CREDENTIALS.admin)}
-          >
-            Admin (<code>admin</code>)
-          </button>
-        </div>
-        <div className="text-center text-muted mt-2" style={{ fontSize: '0.73rem' }}>
-          Password for both demo accounts: <code>password123</code>
-        </div>
-      </div>
     </div>
   );
 }
