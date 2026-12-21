@@ -1,28 +1,83 @@
-# Python
+
+# --------------------------------------------------
+# PYTHON
+# --------------------------------------------------
 __pycache__/
 *.py[cod]
+*.pyo
+*.pyd
+*.so
+
 venv/
 env/
 .venv/
+ENV/
 
-# Django
+# --------------------------------------------------
+# DJANGO
+# --------------------------------------------------
 *.log
 db.sqlite3
-media/
+db.sqlite3-journal
 
-# Environment variables
+media/
+staticfiles/
+
+# --------------------------------------------------
+# ENVIRONMENT VARIABLES / SECRETS
+# --------------------------------------------------
 .env
 .env.*
+!.env.example
 
-# React / Node
+# --------------------------------------------------
+# REACT / NODE
+# --------------------------------------------------
 node_modules/
+frontend/node_modules/
 frontend/dist/
 frontend/build/
+frontend/.next/
+frontend/out/
+frontend/.vercel/
 
-# IDE
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# --------------------------------------------------
+# IDE / EDITORS
+# --------------------------------------------------
 .vscode/
 .idea/
+*.sublime-workspace
+*.sublime-project
 
-# OS
+# --------------------------------------------------
+# OPERATING SYSTEM
+# --------------------------------------------------
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# --------------------------------------------------
+# TESTING / COVERAGE
+# --------------------------------------------------
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# --------------------------------------------------
+# BUILD / DEPLOYMENT
+# --------------------------------------------------
+.vercel/
+```
+
+**Important changes:**
+- `!.env.example` allows you to commit an example environment file without exposing actual secrets.
+- `media/` prevents local uploaded files from being committed.
+- `staticfiles/` excludes Django collected static files.
+- `node_modules/` excludes installed frontend dependencies.
+
+**Keep `.env` private. Never push your actual database password, Gmail app password, or Django `SECRET_KEY` to GitHub.**
