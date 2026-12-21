@@ -9,7 +9,8 @@ export default function StudentProfile() {
   const [form, setForm] = useState({
     first_name: user?.first_name || '',
     last_name: user?.last_name || '',
-    department: user?.department || '',
+    email: user?.email || '',
+    department: user?.department || 'Student Welfare Cell',
     roll_number: user?.roll_number || '',
     phone: user?.phone || '',
   });
@@ -111,9 +112,12 @@ export default function StudentProfile() {
                   <label className="form-label">Email Address</label>
                   <input
                     type="email"
-                    className="form-control bg-light"
-                    value={user?.email || ''}
-                    disabled
+                    className="form-control"
+                    value={form.email}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
+                    required
                   />
                 </div>
 

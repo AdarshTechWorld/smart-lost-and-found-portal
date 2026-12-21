@@ -150,7 +150,9 @@ class UserProfileAPIView(APIView):
             user.first_name = str(request.data.get('first_name') or '').strip()
         if 'last_name' in request.data:
             user.last_name = str(request.data.get('last_name') or '').strip()
-        user.save(update_fields=['first_name', 'last_name'])
+        if 'email' in request.data:
+            user.email = str(request.data.get('email') or '').strip()
+        user.save(update_fields=['first_name', 'last_name','email'])
 
         profile, _ = UserProfile.objects.get_or_create(user=user)
         if 'department' in request.data:
