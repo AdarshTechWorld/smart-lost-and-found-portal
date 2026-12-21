@@ -294,52 +294,24 @@ if not DEBUG:
 
 
 # --------------------------------------------------
-# EMAIL SETTINGS (PASSWORD RESET OTP)
+# EMAIL SETTINGS
 # --------------------------------------------------
 
-EMAIL_HOST = os.environ.get(
-    "EMAIL_HOST",
-    "smtp.gmail.com"
-)
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
-EMAIL_PORT = int(
-    os.environ.get("EMAIL_PORT", "587")
-)
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
 
-EMAIL_USE_TLS = (
-    os.environ.get("EMAIL_USE_TLS", "True").strip().lower() == "true"
-)
-
-EMAIL_HOST_USER = os.environ.get(
-    "EMAIL_HOST_USER",
-    ""
-)
-
-EMAIL_HOST_PASSWORD = os.environ.get(
-    "EMAIL_HOST_PASSWORD",
-    ""
-)
-
-_default_email_backend = (
-    "django.core.mail.backends.smtp.EmailBackend"
-    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
-    else "django.core.mail.backends.console.EmailBackend"
-)
-
-EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND",
-    _default_email_backend
-)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")
 
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",
-    EMAIL_HOST_USER or "noreply@imr.edu.in"
+    EMAIL_HOST_USER
 )
 
-ADMIN_NOTIFICATION_EMAIL = os.environ.get(
-    "ADMIN_NOTIFICATION_EMAIL",
-    ""
-)
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 PASSWORD_RESET_CODE_TTL_MINUTES = int(
     os.environ.get("PASSWORD_RESET_CODE_TTL_MINUTES", "10")

@@ -38,27 +38,27 @@ def _hash_token(raw_token: str) -> str:
 
 
 def _get_admin_notification_emails(exclude_email: str = '') -> list[str]:
-    configured = [
-        addr.strip()
-        for addr in getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').split(',')
-        if addr.strip()
-    ]
-    if not configured:
-        configured = [
-            addr.strip()
-            for addr in User.objects.filter(is_active=True)
-            .filter(Q(is_superuser=True) | Q(is_staff=True))
-            .exclude(email='')
-            .values_list('email', flat=True)
-        ]
+    """Return active admin/staff recipients, excluding the requesting user."""
+    configured = (
+        User.objects.filter(is_active=True)
+        .filter(Q(is_superuser=True) | Q(is_staff=True))
+        .exclude(email='')
+        .values_list('email', flat=True)
+    )
 
-    seen = {exclude_email.lower()} if exclude_email else set()
+    seen = {exclude_email.strip().lower()} if exclude_email else set()
     recipients = []
+
     for addr in configured:
+        addr = addr.strip()
+        if not addr:
+            continue
+
         lowered = addr.lower()
         if lowered not in seen:
             seen.add(lowered)
             recipients.append(addr)
+
     return recipients
 
 
@@ -194,7 +194,8 @@ class ForgotPasswordAPIView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        email = str(request.data.get('email') or '').strip().lower()
+        email = str(request.data.get("email") or "").strip().lower()
+
         if not email:
             return Response(
                 {"message": "Please provide your registered email address."},
@@ -210,6 +211,7 @@ class ForgotPasswordAPIView(APIView):
             )
 
         user = User.objects.filter(email__iexact=email).first()
+
         if user is None:
             return Response(
                 {"message": "No account found with this email address."},
@@ -227,13 +229,34 @@ class ForgotPasswordAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        ttl_minutes = getattr(settings, 'PASSWORD_RESET_CODE_TTL_MINUTES', 10)
+        # Check SMTP configuration
+        if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
+            logger.error("Password reset email configuration is incomplete.")
+
+            return Response(
+                {
+                    "message": (
+                        "Email service is not configured. "
+                        "Please contact the administrator."
+                    )
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        ttl_minutes = getattr(
+            settings,
+            "PASSWORD_RESET_CODE_TTL_MINUTES",
+            10
+        )
+
         code = f"{secrets.randbelow(1_000_000):06d}"
 
-        # Invalidate any previously issued unused codes for this user
-        PasswordResetCode.objects.filter(user=user, is_used=False).update(
-            is_used=True
-        )
+        # Invalidate previous unused OTPs
+        PasswordResetCode.objects.filter(
+            user=user,
+            is_used=False
+        ).update(is_used=True)
+
         reset_record = PasswordResetCode.objects.create(
             user=user,
             code_hash=make_password(code),
@@ -241,66 +264,94 @@ class ForgotPasswordAPIView(APIView):
         )
 
         display_name = user.get_full_name().strip() or user.username
-        from_email = getattr(
-            settings, 'DEFAULT_FROM_EMAIL', 'noreply@imr.edu.in'
+
+        # Use the same configured Gmail sender for student and admin emails.
+        from_email = settings.DEFAULT_FROM_EMAIL or settings.EMAIL_HOST_USER
+
+        user_subject = (
+            "Password Reset Verification Code - Smart Lost & Found Portal"
         )
-        user_subject = 'Password Reset Verification Code - Smart Lost & Found Portal'
+
         user_body = (
             f"Hello {display_name},\n\n"
             f"Your 6-digit password reset verification code is: {code}\n\n"
-            f"This code will expire in {ttl_minutes} minutes.\n"
+            f"This code will expire in {ttl_minutes} minutes.\n\n"
             "If you did not request a password reset, please ignore this email "
-            "or contact the Student Welfare Cell administrator."
+            "or contact the administrator.\n\n"
+            "Regards,\n"
+            "Smart Lost & Found Portal"
         )
-
-        admin_emails = _get_admin_notification_emails(exclude_email=user.email)
-        admin_subject = (
-            f"[Admin Copy] Password Reset Code for {display_name} ({user.username})"
-        )
-        admin_body = (
-            "A password reset was requested on the Smart Lost & Found Portal.\n\n"
-            f"User: {display_name} (@{user.username})\n"
-            f"Email: {user.email}\n"
-            f"6-Digit Verification Code: {code}\n"
-            f"Expires in: {ttl_minutes} minutes\n"
-        )
-
         try:
-            send_mail(
-                user_subject,
-                user_body,
-                from_email,
-                [user.email],
+            # Send OTP to registered user
+            email_sent = send_mail(
+                subject=user_subject,
+                message=user_body,
+                from_email=from_email,
+                recipient_list=[user.email],
                 fail_silently=False,
             )
-            if admin_emails:
-                send_mail(
-                    admin_subject,
-                    admin_body,
-                    from_email,
-                    admin_emails,
-                    fail_silently=False,
-                )
-        except Exception:
+
+            if email_sent != 1:
+                raise Exception("Password reset email was not sent.")
+
+        except Exception as e:
             logger.exception(
-                "Failed to send password reset code email for user %s", user.pk
+                "Failed to send password reset email for user %s. Error: %s",
+                user.pk,
+                str(e)
             )
+
             reset_record.delete()
+
             return Response(
                 {
-                    "message": (
-                        "Unable to send verification email right now. "
-                        "Please try again later or contact the administrator."
-                    )
+                    "message": "Unable to send verification email right now. Please try again later.",
+                    "error": str(e) if settings.DEBUG else None,
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        # Admin notification (without OTP)
+        try:
+            admin_emails = _get_admin_notification_emails(
+                exclude_email=user.email
+            )
+
+            if admin_emails:
+                admin_subject = (
+                    f"[Admin Notification] Password Reset Requested - "
+                    f"{user.username}"
+                )
+
+                admin_body = (
+                    "A password reset was requested on the "
+                    "Smart Lost & Found Portal.\n\n"
+                    f"User: {display_name}\n"
+                    f"Username: {user.username}\n"
+                    f"Email: {user.email}\n\n"
+                    "The verification code has been sent to the registered user."
+                )
+
+                send_mail(
+                    subject=admin_subject,
+                    message=admin_body,
+                    from_email=from_email,
+                    recipient_list=admin_emails,
+                    fail_silently=False,
+                )
+
+        except Exception:
+            logger.exception(
+                "Failed to send admin password reset notification "
+                "for user %s",
+                user.pk
             )
 
         return Response(
             {
                 "message": (
-                    "A 6-digit verification code has been sent to your registered "
-                    "email address and the admin email."
+                    "A 6-digit verification code has been sent to your "
+                    "registered email address."
                 ),
                 "email": user.email,
                 "expires_in_minutes": ttl_minutes,
